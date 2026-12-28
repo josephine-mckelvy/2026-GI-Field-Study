@@ -62,8 +62,9 @@ if (any(installed_packages == FALSE)) {
 lapply(packages, library, character.only = TRUE)
 ```
 # Load and merge the data.
-## bswift pre- and post-enrollment reports (PER)
 *Keep a pre and a post dataset, plus a third merged dataset, based on bentech platform (e.g., bswift, Selerix).*
+- bswift pre- and post-enrollment reports (PER)
+- Selerix Census Extracts
 ```{r merge}
 
 files <- list.files(    #create an object (called files) that produces a vector or list of the datasets
@@ -131,6 +132,33 @@ summary(bswift_long)
   - what to do with missingness? are these non-enrolled? confirm code book: why are tiers missing but not coverage amounts? confirm how full a picture we have (e.g., # employees)
   - which outliers to retain/exclude? (17 year old with $1 salary?)
   - what patterns among NA Coverage Tier? [plot/correlate] coverage tier with employer/employee cost? coverage amount? confirm codebook (email Melissa/Sara/Phil)
+  
+```{r missingness}
+bswift_long <- bswift_long |> #add a variable (called tier_na) that is true if the old variable is missing or blank
+  mutate(
+    tier_na = is.na(`Coverage Tier`) | trimws(as.character(`Coverage Tier`)) == ""
+  )
+
+bswift_long |> #See below chunk for crosstab of average percent missing by other missing variables (e.g., coverage amount, salary, employee cost, employer cost)
+group_by(tier_na) |>
+summarise(
+across(
+where(~ any (is.na(.x))),
+~ mean(is.na(.x))*100,
+.names = "{.col}_missing_pct"),
+.groups = "drop"
+)
+
+#write.csv(crosstab_tier_na, file.path(wd_output, "crosstab_tier_na.csv"), row.names = FALSE) #save the crosstab to the output folder
+crosstab_tier_na |>
+as_flex_table()|>
+save_flex_docx(file.path(wd_output, "Table 1. Missing Tier.docx"))
+save_as_docx(file.path(wd_output, "Table 1. Missing Tier.docx"))
+gtsummary::save_flex_docx(file.path(wd_output, "Table 1. Missing Tier.docx"))
+write.csv(crosstab_tier_na, file.path(wd_output, "crosstab_tier_na.csv"), row.names = FALSE) #save the crosstab to the output folder
+
+
+```
 - Create a binary variable (called change) that calculates change from pre/post variables (e.g., coverage amount); chi-square
 - Repeat for termination date: is there a real termination date (vs TBD in year 9999); chi-square for binary variables
 - Create a continuous variable (called duration) that calculates (ongoing) time between effective date from today() or termination date; ANOVA, t-tests
