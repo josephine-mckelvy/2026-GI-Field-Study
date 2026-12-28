@@ -115,7 +115,7 @@ summary(bswift_long)
 # Show the min, max, quartiles, mean for the variable StartDate in the dataset data_raw
 #summary(data_raw$StartDate) 
 
-# Cross-tabulate counts by 2 variables:
+# Cross-tabulate counts by 2 (continuous) variables:
 #table (data_raw$variable1, data_raw$variable2)
 
 # Standardize relevant dates to the correct data type (i.e., not character or string). Optional: summarize the dataset again and compare stats of old and new variables.
@@ -129,35 +129,34 @@ summary(bswift_long)
 
 # Analyses
 - once we get post data (and employer level numbers for denominator), send to Janet for overview & schedule 1-2 sessions to plan/outline & execute analysis steps; e.g.:
-  - what to do with missingness? are these non-enrolled? confirm code book: why are tiers missing but not coverage amounts? confirm how full a picture we have (e.g., # employees)
+  - what to do with missingness? are these non-enrolled? 
+    - what patterns among NA Coverage Tier? [plot/correlate] coverage tier with employer/employee cost? coverage amount? 
+    - confirm code book: why are tiers missing but not coverage amounts? 
+    - confirm how full a picture we have (e.g., # employees)
   - which outliers to retain/exclude? (17 year old with $1 salary?)
-  - what patterns among NA Coverage Tier? [plot/correlate] coverage tier with employer/employee cost? coverage amount? confirm codebook (email Melissa/Sara/Phil)
-  
 ```{r missingness}
 bswift_long <- bswift_long |> #add a variable (called tier_na) that is true if the old variable is missing or blank
   mutate(
     tier_na = is.na(`Coverage Tier`) | trimws(as.character(`Coverage Tier`)) == ""
   )
 
-bswift_long |> #See below chunk for crosstab of average percent missing by other missing variables (e.g., coverage amount, salary, employee cost, employer cost)
-group_by(tier_na) |>
-summarise(
+crosstab_na <- bswift_long |> #See below chunk for crosstab of average percent missing by other missing variables (e.g., coverage amount, salary, employee cost, employer cost)
+group_by(tier_na) |>            #rows: if tier is missing
+summarise(                      #counts
 across(
-where(~ any (is.na(.x))),
-~ mean(is.na(.x))*100,
-.names = "{.col}_missing_pct"),
+where(~ any (is.na(.x))),       #if this variable is missing
+~ mean(is.na(.x))*100,          #what is the average, times 100?
+.names = "{.col}_missing_pct"), #rename by concatentating the column name and missing %
 .groups = "drop"
 )
 
 #write.csv(crosstab_tier_na, file.path(wd_output, "crosstab_tier_na.csv"), row.names = FALSE) #save the crosstab to the output folder
-crosstab_tier_na |>
-as_flex_table()|>
-save_flex_docx(file.path(wd_output, "Table 1. Missing Tier.docx"))
-save_as_docx(file.path(wd_output, "Table 1. Missing Tier.docx"))
-gtsummary::save_flex_docx(file.path(wd_output, "Table 1. Missing Tier.docx"))
-write.csv(crosstab_tier_na, file.path(wd_output, "crosstab_tier_na.csv"), row.names = FALSE) #save the crosstab to the output folder
-
-
+#crosstab_tier_na |>
+#as_flex_table()|>
+#save_flex_docx(file.path(wd_output, "Table 1. Missing Tier.docx"))
+#save_as_docx(file.path(wd_output, "Table 1. Missing Tier.docx"))
+#gtsummary::save_flex_docx(file.path(wd_output, "Table 1. Missing Tier.docx"))
+#write.csv(crosstab_tier_na, file.path(wd_output, "crosstab_tier_na.csv"), row.names = FALSE) #save the crosstab to the output folder
 ```
 - Create a binary variable (called change) that calculates change from pre/post variables (e.g., coverage amount); chi-square
 - Repeat for termination date: is there a real termination date (vs TBD in year 9999); chi-square for binary variables

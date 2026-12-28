@@ -417,10 +417,9 @@ lapply(packages, library, character.only = TRUE)</code></pre>
 </div>
 <div id="load-and-merge-the-data." class="section level1">
 <h1>Load and merge the data.</h1>
-<div id="bswift-pre--and-post-enrollment-reports-per" class="section level2">
-<h2>bswift pre- and post-enrollment reports (PER)</h2>
 <p><em>Keep a pre and a post dataset, plus a third merged dataset, based
-on bentech platform (e.g., bswift, Selerix).</em></p>
+on bentech platform (e.g., bswift, Selerix).</em> - bswift pre- and
+post-enrollment reports (PER) - Selerix Census Extracts</p>
 <pre class="r"><code>files &lt;- list.files(    #create an object (called files) that produces a vector or list of the datasets
   wd_data,              #object created earlier with the file path/folder storing the data
   pattern = &quot;\\.xlsx$&quot;, #files names of this type
@@ -452,7 +451,6 @@ selerix_long &lt;- bind_rows(           #create a data frame (called selerix_lon
   read_groups(selerix_grp2, &quot;Post&quot;)  #and executes the (read_groups) function to the (selerix_grp2) files and updates the (period) variable
 )</code></pre>
 </div>
-</div>
 <div id="inspect-the-data-structures" class="section level1">
 <h1>Inspect the data structures</h1>
 <ul>
@@ -474,7 +472,7 @@ summary(bswift_long)
 # Show the min, max, quartiles, mean for the variable StartDate in the dataset data_raw
 #summary(data_raw$StartDate) 
 
-# Cross-tabulate counts by 2 variables:
+# Cross-tabulate counts by 2 (continuous) variables:
 #table (data_raw$variable1, data_raw$variable2)
 
 # Standardize relevant dates to the correct data type (i.e., not character or string). Optional: summarize the dataset again and compare stats of old and new variables.
@@ -492,14 +490,40 @@ summary(bswift_long)
 send to Janet for overview &amp; schedule 1-2 sessions to plan/outline
 &amp; execute analysis steps; e.g.:
 <ul>
-<li>what to do with missingness? are these non-enrolled? confirm code
-book: why are tiers missing but not coverage amounts? confirm how full a
-picture we have (e.g., # employees)</li>
-<li>which outliers to retain/exclude? (17 year old with $1 salary?)</li>
+<li>what to do with missingness? are these non-enrolled?
+<ul>
 <li>what patterns among NA Coverage Tier? [plot/correlate] coverage tier
-with employer/employee cost? coverage amount? confirm codebook (email
-Melissa/Sara/Phil)</li>
+with employer/employee cost? coverage amount?</li>
+<li>confirm code book: why are tiers missing but not coverage
+amounts?</li>
+<li>confirm how full a picture we have (e.g., # employees)</li>
 </ul></li>
+<li>which outliers to retain/exclude? (17 year old with $1 salary?)</li>
+</ul></li>
+</ul>
+<pre class="r"><code>bswift_long &lt;- bswift_long |&gt; #add a variable (called tier_na) that is true if the old variable is missing or blank
+  mutate(
+    tier_na = is.na(`Coverage Tier`) | trimws(as.character(`Coverage Tier`)) == &quot;&quot;
+  )
+
+crosstab_na &lt;- bswift_long |&gt; #See below chunk for crosstab of average percent missing by other missing variables (e.g., coverage amount, salary, employee cost, employer cost)
+group_by(tier_na) |&gt;            #rows: if tier is missing
+summarise(                      #counts
+across(
+where(~ any (is.na(.x))),       #if this variable is missing
+~ mean(is.na(.x))*100,          #what is the average, times 100?
+.names = &quot;{.col}_missing_pct&quot;), #rename by concatentating the column name and missing %
+.groups = &quot;drop&quot;
+)
+
+#write.csv(crosstab_tier_na, file.path(wd_output, &quot;crosstab_tier_na.csv&quot;), row.names = FALSE) #save the crosstab to the output folder
+#crosstab_tier_na |&gt;
+#as_flex_table()|&gt;
+#save_flex_docx(file.path(wd_output, &quot;Table 1. Missing Tier.docx&quot;))
+#save_as_docx(file.path(wd_output, &quot;Table 1. Missing Tier.docx&quot;))
+#gtsummary::save_flex_docx(file.path(wd_output, &quot;Table 1. Missing Tier.docx&quot;))
+#write.csv(crosstab_tier_na, file.path(wd_output, &quot;crosstab_tier_na.csv&quot;), row.names = FALSE) #save the crosstab to the output folder</code></pre>
+<ul>
 <li>Create a binary variable (called change) that calculates change from
 pre/post variables (e.g., coverage amount); chi-square</li>
 <li>Repeat for termination date: is there a real termination date (vs
