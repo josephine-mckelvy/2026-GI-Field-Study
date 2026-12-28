@@ -1,0 +1,139 @@
+---
+title: "GI Field Study"
+author: "Josephine McKelvy, PhD"
+date: "2026-12-28"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+# Set up the project.
+## Set directory
+*Point-and-click: Session > Set Working Directory > Choose Directory (e.g. Box Drive folder of where to upload and download files). Or right-click the file while holding OPT/ALT to copy as path name for the code below.*
+```{r directory}
+knitr::opts_chunk$set(echo = TRUE) #show the code unless overridden in specific chunks
+
+# Set the root directory (or top-level folder for this project) for all chunks when knitting:
+knitr::opts_knit$set(
+  root.dir = "~/Library/CloudStorage/Box-Box/BESCI_Shared/IRB Projects/Money Projects/Sponsors and Collaborators/1. Active Funders/Prudential/15. Group Insurance/05 Field Study")
+
+# Create objects for file paths when reading in data and saving output files:
+wd_data <- file.path('~/Library/CloudStorage/Box-Box/BESCI_Shared/IRB Projects/Money Projects/Sponsors and Collaborators/1. Active Funders/Prudential/15. Group Insurance/05 Field Study/1. Data')
+  
+wd_output <- file.path('~/Library/CloudStorage/Box-Box/BESCI_Shared/IRB Projects/Money Projects/Sponsors and Collaborators/1. Active Funders/Prudential/15. Group Insurance/05 Field Study/3. Output')
+```
+## Load libraries
+```{r libraries, results='hide', message=FALSE, warning=FALSE}
+# Create an object (called packages) that lists the libraries, to be piped into subsequent code in this chunk.
+packages <- c("broom",
+              "BSDA",
+              "descr",
+              "dplyr",
+              "effsize",
+              "GGally",
+              "ggeffects",
+              "ggpubr",
+              "ggsci",
+              "ggthemes",
+              "gtsummary",
+              "infer",
+              "lmtest",
+              "lubridate",
+              "MASS",
+              "psych",
+              "pwr",
+              "readr",
+              "readxl",
+              "rstatix",
+              "sandwich",
+              "scales",
+              "showtext",
+              "stargazer",
+              "tidyverse"
+              )
+# Install packages that are not already installed:
+installed_packages <- packages %in% rownames(installed.packages())
+if (any(installed_packages == FALSE)) {
+  install.packages(packages[!installed_packages])
+}
+
+# Load libraries:
+lapply(packages, library, character.only = TRUE)
+```
+# Load and merge the data.
+## bswift pre- and post-enrollment reports (PER)
+*Keep a pre and a post dataset, plus a third merged dataset, based on bentech platform (e.g., bswift, Selerix).*
+```{r merge}
+
+files <- list.files(    #create an object (called files) that produces a vector or list of the datasets
+  wd_data,              #object created earlier with the file path/folder storing the data
+  pattern = "\\.xlsx$", #files names of this type
+  full.names = TRUE     #prepends directory path to file name to create relative file paths?
+)
+
+bswift_pre <- "9-8-26"      #value that distinguishes the bswift pre file names
+bswift_post <- "mm-dd-26"   #value that distinguishes the bswift post file names
+selerix_pre <- "copy"  #value that distinguishes the Selerix pre file names
+selerix_post <- "mm-dd-yy" #value that distinguishes the Selerix post file names
+
+bswift_grp1 <- files[grepl(bswift_pre, basename(files), fixed = TRUE)]     #create an object (called bswift_grp1). within the list of files, search for matches to argument (e.g., bswift_pre date in file name) within each element (files), as-is
+bswift_grp2 <- files[grepl(bswift_post, basename(files), fixed = TRUE)]    #create an object (called bswift_grp2). within the list of files, search for matches to argument (e.g., bswift_post date in file name) within each element (files), as-is
+selerix_grp1 <- files[grepl(selerix_pre, basename(files), fixed = TRUE)]   #create an object (called selerix_grp1). within the list of files, search for matches to argument (e.g., selerix_pre date in file name) within each element (files), as-is
+selerix_grp2 <- files[grepl(selerix_post, basename(files), fixed = TRUE)] #create an object (called selerix_grp2). within the list of files, search for matches to argument (e.g., selerix_post date in file name) within each element (files), as-is
+
+read_groups <- function(files, period){ #create a function (called read_groups)...
+  bind_rows(lapply(files, read_excel)) |> #that stack the rows (with the same column names), applying this (read_excel) function over the list (called files)
+    mutate(period = period, .before = 1)  #and creates a column (called period) before the first variable
+} 
+
+bswift_long <- bind_rows(           #create a data frame (called bswift_long) that stacks the rows
+  read_groups(bswift_grp1, "Pre"),  #and executes the (read_groups) function to the (bswift_grp1) files and updates the (period) variable
+  read_groups(bswift_grp2, "Post")  #and executes the (read_groups) function to the (bswift_grp2) files and updates the (period) variable
+)
+
+selerix_long <- bind_rows(           #create a data frame (called selerix_long) that stacks the rows
+  read_groups(selerix_grp1, "Pre"),  #and executes the (read_groups) function to the (selerix_grp1) files and updates the (period) variable
+  read_groups(selerix_grp2, "Post")  #and executes the (read_groups) function to the (selerix_grp2) files and updates the (period) variable
+)
+```
+# Inspect the data structures
+- column names
+- data types
+- summary statistics
+
+- **view**: opens in a new tab
+- **print**: shows in console
+  - **summary**: prints min, max, quartiles for continuous; counts for categorical
+  - **table**: prints counts
+  - table (var1, var2): prints crosstab
+```{r summary, results='hide'}
+# Show the min, max, quartiles, mean for each of the variables in the dataset (field_pre). Look for impossible or inconsistent values for cleaning & missingness.
+summary(bswift_long) 
+
+# Show the min, max, quartiles, mean for the variable StartDate in the dataset data_raw
+#summary(data_raw$StartDate) 
+
+# Cross-tabulate counts by 2 variables:
+#table (data_raw$variable1, data_raw$variable2)
+
+# Standardize relevant dates to the correct data type (i.e., not character or string). Optional: summarize the dataset again and compare stats of old and new variables.
+#bswift_long  <- bswift_long |>
+#  mutate(
+#    StartDate = lubridate::ymd(`Coverage Effective Date`), #create a new variable (called StartDate) to standardize dates as a date and not chr type
+#    EndDate = lubridate::ymd(`Coverage Termination Date`),
+#    TierDate = lubridate::ymd(`Cost/Tier Effective Date`)
+#  )
+```
+
+# Analyses
+- once we get post data (and employer level numbers for denominator), send to Janet for overview & schedule 1-2 sessions to plan/outline & execute analysis steps; e.g.:
+  - what to do with missingness? are these non-enrolled? confirm code book: why are tiers missing but not coverage amounts? confirm how full a picture we have (e.g., # employees)
+  - which outliers to retain/exclude? (17 year old with $1 salary?)
+  - what patterns among NA Coverage Tier? [plot/correlate] coverage tier with employer/employee cost? coverage amount? confirm codebook (email Melissa/Sara/Phil)
+- Create a binary variable (called change) that calculates change from pre/post variables (e.g., coverage amount); chi-square
+- Repeat for termination date: is there a real termination date (vs TBD in year 9999); chi-square for binary variables
+- Create a continuous variable (called duration) that calculates (ongoing) time between effective date from today() or termination date; ANOVA, t-tests
+- Omnibus tests (chi, ANOVA) to see if intervention has (expected) effect on outcome; y/n from p-value more than direction or magnitude
+- calculated marginal means (akin to f-test, t-test) to compare percentages & see if difference/gap is statistically significant (and by how much/magnitude) 
+- product scores: total number of products enrolled?
