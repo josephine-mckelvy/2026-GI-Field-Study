@@ -2,7 +2,11 @@
 title: "GI Field Study"
 author: "Josephine McKelvy, PhD"
 date: "2026-12-28"
-output: html_document
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+    theme: cosmo
 ---
 
 ```{r setup, include=FALSE}
@@ -63,6 +67,7 @@ lapply(packages, library, character.only = TRUE)
 ```
 # Load and merge the data.
 *Keep a pre and a post dataset, plus a third merged dataset, based on bentech platform (e.g., bswift, Selerix).*
+
 - bswift pre- and post-enrollment reports (PER)
 - Selerix Census Extracts
 ```{r merge}
@@ -103,11 +108,12 @@ selerix_long <- bind_rows(           #create a data frame (called selerix_long) 
 - data types
 - summary statistics
 
+
 - **view**: opens in a new tab
 - **print**: shows in console
   - **summary**: prints min, max, quartiles for continuous; counts for categorical
   - **table**: prints counts
-  - table (var1, var2): prints crosstab
+  - **table (var1, var2)**: prints crosstab
 ```{r summary, results='hide'}
 # Show the min, max, quartiles, mean for each of the variables in the dataset (field_pre). Look for impossible or inconsistent values for cleaning & missingness.
 summary(bswift_long) 
