@@ -1,0 +1,68 @@
+Benefit Plan Type,n,combined_plans,,,,,,Row Labels,Sum of n,
+ADA (PEPM),3174,Other,,,,,,AD&D-C,191,191
+Accident,8706,AI,,,,,,AD&D-E,19514,19751
+Accident Insurance,3893,AI,,,,,,AD&D-P,525,288
+Accident Plan,558,AI,,,,,,AI,13157,13157
+Basic Employee AD&D,1833,AD&D-E,,,,,,CI-C,522,522
+Basic Employee Life,1833,Life-E,,,,,,CI-E,7107,7107
+Basic Employee Life / AD&D,3283,"Life, AD&D-E",,,,,,CI-P,550,550
+Basic Employee Life and AD&D,1793,"Life, AD&D-E",,,,,,HI-E,3209,3209
+Basic Life and Basic AD&D,22815,"Life, AD&D-E",,,,,,Life-C,7085,7085
+Basic Long Term Disability,22813,LTD,,,,,,Life-E,27068,27642
+Basic Team Member AD&D,3160,AD&D-E,,,,,,Life-P,5646,5072
+Basic Team Member Life,8733,Life-E,,,,,,"Life, AD&D-C",514,514
+Child Critical Illness,111,CI-C,,,,,,"Life, AD&D-E",29777,29777
+Child Critical Illness Insurance,238,CI-C,,,,,,"Life, AD&D-P",588,588
+Child Life,5503,Life-C,,,,,,LTD,43655,43122
+Critical Illness,3700,CI-E,,,,,,Other,9916,10536
+Critical Illness - Child,78,CI-C,,,,,,STD,11974,11887
+Critical Illness - Employee,390,CI-E,,,,,,(blank),,
+Critical Illness - Spouse,108,CI-P,,,,,,Grand Total,180998,
+Critical Illness Insurance,950,CI-E,,,,,,,,
+Domestic Partner Life,205,Life-P,,,,,,,,
+Employee Critical Illness,598,CI-E,,,,,,,,
+Employee Critical Illness Ins,998,CI-E,,,,,,,,
+Employer-Paid AD&D Insurance,4303,AD&D-E,,,,,,,,
+Employer-Paid Term Life Insurance,4303,Life-E,,,,,,,,
+FMLA (PEPM),3174,Other,,,,,,,,
+Hospital Indemnity,2384,HI-E,,,,,,,,
+Hospital Indemnity Insurance,825,HI-E,,,,,,,,
+Long Term Disability,14163,LTD,,,,,,,,
+Long-Term Disability,585,LTD,,,,,,,,
+NY Disability Leave (DBL),3174,Other,,,,,,,,
+New York Paid Family Leave (NYPFL),394,Other,,,,,,,,
+Short Term Disability,10768,STD,,,,,,,,
+Short Term Disability NY/NJ (PRU - STD NY/NJ),533,STD,,,,,,,,
+Short-Term Disability,586,STD,,,,,,,,
+Spouse Critical Illness,102,CI-P,,,,,,,,
+Spouse Critical Illness Insurance,223,CI-P,,,,,,,,
+Spouse Life,4029,Life-P,,,,,,,,
+Supplemental AD&D,7654,AD&D-E,,,,,,,,
+Supplemental Child Life,718,Life-C,,,,,,,,
+Supplemental Child Life / AD&D,287,"Life, AD&D-C",,,,,,,,
+Supplemental Child Life and AD&D (2026),227,"Life, AD&D-C",,,,,,,,
+Supplemental Domestic Partner Life and AD&D (2026),15,"Life, AD&D-P",,,,,,,,
+Supplemental Employee AD&D,742,AD&D-E,,,,,,,,
+Supplemental Employee Life,1322,Life-E,,,,,,,,
+Supplemental Employee Life / AD&D,906,"Life, AD&D-E",,,,,,,,
+Supplemental Family AD&D,288,AD&D-P,,,,,,,,
+Supplemental Life,8532,Life-E,,,,,,,,
+Supplemental Long Term Disability,5561,LTD,,,,,,,,
+Supplemental STD,87,STD,,,,,,,,
+Supplemental Spouse Life,470,Life-P,,,,,,,,
+Supplemental Spouse Life / AD&D,250,"Life, AD&D-P",,,,,,,,
+Supplemental Spouse Life and AD&D (2026),323,"Life, AD&D-P",,,,,,,,
+Supplemental Team Member Life and AD&D (2026),980,"Life, AD&D-E",,,,,,,,
+Team Member Critical Illness,471,CI-E,,,,,,,,
+Voluntary AD&D,747,AD&D-E,,,,,,,,
+Voluntary Child AD&D,191,AD&D-C,,,,,,,,
+Voluntary Child Critical Illness,95,CI-C,,,,,,,,
+Voluntary Child Life,864,Life-C,,,,,,,,
+Voluntary Employee AD&D,1075,AD&D-E,,,,,,,,
+Voluntary Employee Life,1258,Life-E,,,,,,,,
+Voluntary LTD,533,LTD,,,,,,,,
+Voluntary Spousal AD&D,237,AD&D-P,,,,,,,,
+Voluntary Spousal Life,574,Life-P,,,,,,,,
+Voluntary Spouse Critical Illness,117,CI-P,,,,,,,,
+Voluntary Spouse Life,368,Life-P,,,,,,,,
+Voluntary Team Member Life,1087,Life-E,,,,,,,,

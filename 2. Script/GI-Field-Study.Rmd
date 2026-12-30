@@ -31,29 +31,14 @@ wd_output <- file.path('~/Library/CloudStorage/Box-Box/BESCI_Shared/IRB Projects
 ```{r libraries, results='hide', message=FALSE, warning=FALSE}
 # Create an object (called packages) that lists the libraries, to be piped into subsequent code in this chunk.
 packages <- c("broom",
-              "BSDA",
-              "descr",
               "dplyr",
-              "effsize",
-              "GGally",
-              "ggeffects",
               "ggpubr",
               "ggsci",
               "ggthemes",
               "gtsummary",
-              "infer",
-              "lmtest",
               "lubridate",
-              "MASS",
-              "psych",
-              "pwr",
               "readr",
               "readxl",
-              "rstatix",
-              "sandwich",
-              "scales",
-              "showtext",
-              "stargazer",
               "tidyverse"
               )
 # Install packages that are not already installed:
@@ -103,7 +88,7 @@ selerix_long <- bind_rows(           #create a data frame (called selerix_long) 
   read_groups(selerix_grp2, "Post")  #and executes the (read_groups) function to the (selerix_grp2) files and updates the (period) variable
 )
 ```
-# Inspect the data structures
+# Inspect the data structure
 - column names
 - data types
 - summary statistics
@@ -115,6 +100,9 @@ selerix_long <- bind_rows(           #create a data frame (called selerix_long) 
   - **table**: prints counts
   - **table (var1, var2)**: prints crosstab
 ```{r summary, results='hide'}
+# Show the column/variable names, data type, first ~10 rows/observations
+glimpse(bswift_long)
+
 # Show the min, max, quartiles, mean for each of the variables in the dataset (field_pre). Look for impossible or inconsistent values for cleaning & missingness.
 summary(bswift_long) 
 
@@ -131,6 +119,57 @@ summary(bswift_long)
 #    EndDate = lubridate::ymd(`Coverage Termination Date`),
 #    TierDate = lubridate::ymd(`Cost/Tier Effective Date`)
 #  )
+
+#compute percent missing, compare patterns of missingness, visualize combinations of missing values (e.g., skip logic)
+# Which variables have a lot of missingness?
+missing_table <- bswift_long |> #create a tibble (called missing_pivot) from this data set
+  pivot_longer(                 #transpose the data
+    cols = everything(),        #where the original columns are the input
+    names_to = "variable",      #where "variable" stores the original column's name
+    values_to = "value",        #where "value" stores the original column's values
+    values_transform = list(value = as.character) #and convert values (like dates) to character strings so that values can be combined
+  ) |>
+  group_by(variable) |>                   #put together rows with the same column name
+  summarise(                              #and for each original column, create summary columns 
+      count = sum(is.na(value)),          #(called count) that is the sum (or number) of missing values/rows for each variable
+      percent = mean(is.na(value)) * 100, #if NA:1 and !NA:0, average NA becomes the count of NA divided by the total; times 100 is the percent. so create a column (called percent)...
+      .groups = "drop"                    #ungroup the groups
+  )
+  
+
+#Add binary (T/F) variables for rows with/out missing values
+missing_vars <- bswift_long |>
+  mutate(
+    tier_na = factor(
+      is.na(`Coverage Tier`),
+      levels = c(FALSE, TRUE),
+      labels = c("Present","Missing")),
+    amt1_na = factor(
+      is.na(`Coverage Amount 1`),
+      levels = c(FALSE, TRUE),
+      labels = c("Present","Missing")),
+    amt2_na = factor(
+      is.na(`Coverage Amount 2`),
+      levels = c(FALSE, TRUE),
+      labels = c("Present","Missing")),
+    salary_na = factor(
+      is.na(Salary),
+      levels = c(FALSE, TRUE),
+      labels = c("Present","Missing"))
+  )
+#figure out what you want to do with variables with a lot of missingness
+bswift_long |>
+  group_by(`Benefit Plan Type`) |>
+  summarise(`Coverage Amount 1`)
+
+younger <- bswift_long |>
+  filter(Age < 19)
+
+ggplot(younger, aes(x=Age)) +
+  geom_histogram(binwidth = 0.5) #binwidth is bar width. each bar is a 0.5 year range
+
+missing_vars |>
+  count(tier_na, amt2_na)
 ```
 
 # Analyses
@@ -141,6 +180,8 @@ summary(bswift_long)
     - confirm how full a picture we have (e.g., # employees)
   - which outliers to retain/exclude? (17 year old with $1 salary?)
 ```{r missingness}
+
+#figure out what you want to do with this
 bswift_long <- bswift_long |> #add a variable (called tier_na) that is true if the old variable is missing or blank
   mutate(
     tier_na = is.na(`Coverage Tier`) | trimws(as.character(`Coverage Tier`)) == ""
@@ -163,6 +204,78 @@ where(~ any (is.na(.x))),       #if this variable is missing
 #save_as_docx(file.path(wd_output, "Table 1. Missing Tier.docx"))
 #gtsummary::save_flex_docx(file.path(wd_output, "Table 1. Missing Tier.docx"))
 #write.csv(crosstab_tier_na, file.path(wd_output, "crosstab_tier_na.csv"), row.names = FALSE) #save the crosstab to the output folder
+
+#What is the average coverage amount, based on the plan type?
+plan_amt <- bswift_long |>
+  group_by(`Benefit Plan Type`) |>
+  summarise(mean(`Coverage Amount 1`))
+
+#How many employees elected into each plan type?
+types <- bswift_long |>
+  count(`Benefit Plan Type`)
+view(types)
+
+readr::write_csv(types, "count of benefit plan types.csv") #sort by most specific to least specific and see what common key words are in each type.
+
+#flextable::flextable(types) |>
+#  flextable::save_as_docx(file.path(wd_output,"count of benefit plan types.docx"))
+
+#There were 67 plan types across the 7 employers. Create a new variable (called combined_plan) that groups equivalent benefit types.
+bswift_long <- bswift_long |>
+  mutate(
+    combined_plan = case_when(
+      str_detect(`Benefit Plan Type`, regex("Hospital", ignore_case = TRUE)) ~ "Hospital Indemnity - Employee",
+      str_detect(`Benefit Plan Type`, regex("Accident", ignore_case = TRUE))  ~ "Accident Insurance - Employee",
+      str_detect(`Benefit Plan Type`, regex("Short", ignore_case = TRUE)) | str_detect(`Benefit Plan Type`, regex("STD", ignore_case = TRUE))~ "Short-Term Disability - Employee",
+      str_detect(`Benefit Plan Type`, regex("Long", ignore_case = TRUE)) | str_detect(`Benefit Plan Type`, regex("LTD", ignore_case = TRUE)) ~ "Long-Term Disability - Employee",
+      
+      str_detect(`Benefit Plan Type`, regex("Critical", ignore_case = TRUE)) & 
+        str_detect(`Benefit Plan Type`, regex("Child", ignore_case = TRUE)) ~ "Critical Illness - Child",
+      
+      str_detect(`Benefit Plan Type`, regex("Critical", ignore_case = TRUE)) & 
+        str_detect(`Benefit Plan Type`, regex("\\bSpous(e|al)\\b", ignore_case = TRUE)) ~ "Critical Illness - Partner", #\\b marks the boundary of a word. spouse/spousal
+      
+      str_detect(`Benefit Plan Type`, regex("Critical", ignore_case = TRUE)) ~ "Critical Illness - Employee",
+      
+      str_detect(`Benefit Plan Type`, regex("Life", ignore_case = TRUE)) &
+        str_detect(`Benefit Plan Type`, regex("AD&D", ignore_case = TRUE)) & 
+        str_detect(`Benefit Plan Type`, regex("Child", ignore_case = TRUE)) ~ "Life, AD&D - Child",
+      
+      str_detect(`Benefit Plan Type`, regex("AD&D", ignore_case = TRUE)) & 
+        str_detect(`Benefit Plan Type`, regex("Child", ignore_case = TRUE)) ~ "AD&D - Child",
+      
+      str_detect(`Benefit Plan Type`, regex("Life", ignore_case = TRUE)) & 
+        str_detect(`Benefit Plan Type`, regex("Child", ignore_case = TRUE)) ~ "Life Insurance - Child",
+      
+      str_detect(`Benefit Plan Type`, regex("Life", ignore_case = TRUE)) & 
+        str_detect(`Benefit Plan Type`, regex("AD&D", ignore_case = TRUE)) &
+        (str_detect(`Benefit Plan Type`, regex("\\bSpous(e|al)\\b", ignore_case = TRUE)) | str_detect(`Benefit Plan Type`, regex("Partner", ignore_case = TRUE))) ~ "Life, AD&D - Partner",
+     
+      str_detect(`Benefit Plan Type`, regex("AD&D", ignore_case = TRUE)) &
+        (str_detect(`Benefit Plan Type`, regex("\\bSpous(e|al)\\b", ignore_case = TRUE)) | str_detect(`Benefit Plan Type`, regex("Family", ignore_case = TRUE))) ~ "AD&D - Partner",
+      
+      str_detect(`Benefit Plan Type`, regex("Life", ignore_case = TRUE)) & 
+        (str_detect(`Benefit Plan Type`, regex("\\bSpous(e|al)\\b", ignore_case = TRUE)) | str_detect(`Benefit Plan Type`, regex("Partner", ignore_case = TRUE))) ~ "Life Insurance - Partner",
+      
+      str_detect(`Benefit Plan Type`, regex("Life", ignore_case = TRUE)) & 
+        str_detect(`Benefit Plan Type`, regex("AD&D", ignore_case = TRUE)) ~ "Life, AD&D - Employee",
+      
+      str_detect(`Benefit Plan Type`, regex("AD&D", ignore_case = TRUE)) ~ "AD&D - Employee",
+      str_detect(`Benefit Plan Type`, regex("Life", ignore_case = TRUE)) ~ "Life Insurance - Employee",
+      
+      TRUE ~ "Other (e.g., Disability or Family Leave)"
+    ),
+    .after = `Benefit Plan Type`
+  )
+plan <- bswift_long |>
+  count(combined_plan)
+view(plan)
+
+#flextable::flextable(plan) |>
+#  flextable::save_as_docx(file.path(wd_output,"count of combined plans.docx"))
+
+bswift_long |>
+  filter(combined_plan=="AD&D - Partner")
 ```
 - Create a binary variable (called change) that calculates change from pre/post variables (e.g., coverage amount); chi-square
 - Repeat for termination date: is there a real termination date (vs TBD in year 9999); chi-square for binary variables
